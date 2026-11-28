@@ -77,5 +77,26 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 站位候选单与改线布设工作流
+
+围绕「首席科学家预览 → 领队提交候选单 → 布设受理下发 → 班组领用 → 改线复核」的链路，
+新增工作流接口（`backend/app/routers/workflow.py`，前缀 `/api/workflow`）与领域服务：
+
+| 能力 | 接口 / 服务 | 关键规则 |
+| --- | --- | --- |
+| 按航次预览候选 | `GET /station-candidates/preview` | 同号站位（如两航次都有 S01）只收录本航次；已作业站位列入排除，留在航次历史禁止重布 |
+| 领队提交候选单 | `POST /station-candidates` | 只允许收录预览中的本航次未作业站位 |
+| 下发前更正移出 | `POST /station-candidates/{id}/remove-station` | 仅 `待下发` 可移出；已受理/下发后受改线影响只能转复核 |
+| 受理与下发 | 通用动作 `布设受理`、`下发班组` | 下发时固化派发回执坐标/版本，并为班组生成设备指派 |
+| 调查范围变更 | `POST /scope-change` | 一次变更必须关联一份明确生效布设；生成新坐标版本并与审批记录配套；已作业站位跳过 |
+| 续班查询 | `GET /station-candidates/handoff` | 改线与下发重叠时，告诉领队/下一班从哪份候选单继续 |
+| 派发回执 | `GET /station-candidates/receipts` | 已发出的回执保留下发时刻原坐标，改线后仍可查 |
+| 设备领用 | `POST /equipment-requisitions` | 凭本次指派查资格；失效/退配/改派指派拒绝领用；跨航次、跨班组交叉核对 |
+
+新增内存表（见 `app/seed.py`）：`station_candidate`、`station_candidate_item`、
+`station_dispatch`、`station_coordinate_version`、`scope_approval`、
+`equipment_assignment`、`equipment_requisition`。对应测试见
+`backend/tests/test_station_candidate.py`。
+
 领域：应用开发
 子方向：服务端开发

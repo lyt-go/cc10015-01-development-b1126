@@ -73,9 +73,26 @@ class CruisePlanService(BaseModuleService):
         return entry, f"{self.ENTITY}已{action}"
 
     def _notify_plan_changed(self, entry: dict[str, Any]) -> None:
-        """航次计划变更后通知站位布设等模块标记需重新评估。"""
+        """航次计划变更后通知站位布设等模块标记需重新评估。
+
+        改线影响的站位交给布设服务：已下发班组的候选单转复核、原设备指派失效；
+        已完成作业的站位仍留在航次历史，不会被重新布设。
+        """
+        cruise_no = entry.get("航次编号", "")
         station_rows = store.rows("station_deploy")
+        affected_ids: list[int] = []
         for row in station_rows:
+            if cruise_no and row.get("航次编号") != cruise_no:
+                continue
             if row.get("status") in ("已布设", "已作业"):
                 row["plan_changed"] = True
                 row["plan_change_msg"] = "航次计划已变更，请重新评估站位"
+            if row.get("status") != "已作业":
+                affected_ids.append(int(row.get("id", 0)))
+
+        if affected_ids:
+            # 延迟导入避免服务注册阶段的循环依赖
+            from app.services.station_candidate import StationCandidateService
+            StationCandidateService().mark_rerouted(
+                cruise_no, affected_ids, "航次计划改线（变更计划）"
+            )

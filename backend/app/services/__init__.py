@@ -20,6 +20,8 @@ from app.services.diving_ops import DivingOpsService
 from app.services.data_transfer import DataTransferService
 from app.services.track_record import TrackRecordService
 from app.services.results_compile import ResultsCompileService
+from app.services.station_candidate import StationCandidateService
+from app.services.equipment_assignment import EquipmentAssignmentService
 
 SERVICES: dict[str, BaseModuleService] = {
     "cruise_plan": CruisePlanService(),
@@ -40,6 +42,13 @@ SERVICES: dict[str, BaseModuleService] = {
     "data_transfer": DataTransferService(),
     "track_record": TrackRecordService(),
     "results_compile": ResultsCompileService(),
+    "station_candidate": StationCandidateService(),
+    "station_candidate_item": StationCandidateService(),
+    "station_dispatch": StationCandidateService(),
+    "station_coordinate_version": StationCandidateService(),
+    "scope_approval": StationCandidateService(),
+    "equipment_assignment": EquipmentAssignmentService(),
+    "equipment_requisition": EquipmentAssignmentService(),
 }
 
 
